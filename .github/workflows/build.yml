@@ -16,33 +16,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
-          ZIP=""
-          if [ -f "PANI-Android-source.zip" ]; then
-            ZIP="PANI-Android-source.zip"
-          elif [ -f "PaniApp.zip" ]; then
-            ZIP="PaniApp.zip"
-          fi
-
-          if [ -n "$ZIP" ]; then
-            mkdir -p /tmp/pani-project
-            unzip -q "$ZIP" -d /tmp/pani-project
-
-            PROJECT_DIR="$(find /tmp/pani-project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -printf '%h\n' | head -n 1)"
-            if [ -z "$PROJECT_DIR" ]; then
-              echo "Could not find settings.gradle or settings.gradle.kts inside $ZIP"
-              exit 1
-            fi
-
-            cp -a "$PROJECT_DIR"/. .
-          fi
-
-          if [ ! -f "settings.gradle" ] && [ ! -f "settings.gradle.kts" ]; then
-            echo "No Gradle project found. Upload the Android project ZIP to the repository root."
+          shopt -s nullglob
+          ZIP_FILES=( *.zip )
+          if [ "${#ZIP_FILES[@]}" -eq 0 ]; then
+            echo "No Android project ZIP found in repository root."
             exit 1
           fi
-
-          if [ ! -d "app" ]; then
+          ZIP="${ZIP_FILES[0]}"
+          echo "Extracting: $ZIP"
+          mkdir -p /tmp/pani-project
+          unzip -q "$ZIP" -d /tmp/pani-project
+          PROJECT_DIR="$(find /tmp/pani-project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -printf '%h\n' | head -n 1)"
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Could not find settings.gradle or settings.gradle.kts inside $ZIP"
+            exit 1
+          fi
+          cp -a "$PROJECT_DIR"/. .
+          if [ ! -d app ]; then
             echo "The Android app module folder 'app' is missing."
             exit 1
           fi
